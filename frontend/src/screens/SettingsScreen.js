@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Screen from '../components/Screen';
 import Card from '../components/Card';
@@ -108,6 +108,18 @@ export default function SettingsScreen() {
           </Card>
         </>
       )}
+
+      <Text style={[theme.typography.h2, { marginBottom: 2, marginTop: 28 }]}>Legal</Text>
+      <Text style={[theme.typography.bodyMuted, { marginBottom: 14 }]}>How we handle your data.</Text>
+      <Card style={{ marginBottom: 28 }}>
+        <TouchableOpacity
+          onPress={() => Linking.openURL('https://prahladsingh.in/wardrobe-manager/privacy-policy/')}
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8 }}
+        >
+          <Text style={theme.typography.body}>Privacy Policy</Text>
+          <Ionicons name="open-outline" size={18} color={theme.colors.accent} />
+        </TouchableOpacity>
+      </Card>
     </Screen>
   );
 }
