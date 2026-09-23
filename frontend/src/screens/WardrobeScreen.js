@@ -19,6 +19,9 @@ import { haptic } from '../utils/haptics';
 import { DRESS_CODES } from '../constants/dressCodes';
 
 const CATEGORIES = ['all', 'top', 'bottom', 'dress', 'outerwear', 'shoes', 'accessory', 'bag'];
+// Android's horizontal FlatList sometimes keeps a stale scroll offset after this screen
+// re-renders (e.g. returning from Add Item), which clips the first chip(s) off-screen —
+// resetting the offset on every focus fixes it.
 const SEASONS = [{ key: 'all', label: 'Any season' }, { key: 'summer', label: 'Summer' }, { key: 'winter', label: 'Winter' }, { key: 'monsoon', label: 'Monsoon' }];
 const STATUS = [{ key: 'any', label: 'Everything' }, { key: 'clean', label: 'Clean only' }, { key: 'laundry', label: 'In laundry' }, { key: 'favorite', label: 'Favorites' }];
 const DRESS_CODE_FILTERS = [{ key: 'all', label: 'Any dress code' }, ...DRESS_CODES];
@@ -46,6 +49,7 @@ export default function WardrobeScreen({ navigation }) {
   const [actionItem, setActionItem] = useState(null);
   const requestId = useRef(0);
   const hasLoaded = useRef(false);
+  const chipListRef = useRef(null);
 
   const params = useMemo(() => {
     const p = {};
@@ -81,6 +85,13 @@ export default function WardrobeScreen({ navigation }) {
   }, [params, toast]);
 
   useFocusEffect(useCallback(() => { fetchItems(1, false); }, [fetchItems]));
+
+  // Fixes a real device issue: the category chip row could come back from a previous
+  // scroll position when returning to this screen (e.g. after adding an item), clipping
+  // the first chip(s) off the left edge. Snap it back to the start on every focus.
+  useFocusEffect(useCallback(() => {
+    chipListRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, []));
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -194,8 +205,10 @@ export default function WardrobeScreen({ navigation }) {
       </View>
 
       <FlatList
+        ref={chipListRef}
         data={CATEGORIES}
         horizontal
+        removeClippedSubviews={false}
         showsHorizontalScrollIndicator={false}
         keyExtractor={(c) => c}
         style={styles.chipRow}

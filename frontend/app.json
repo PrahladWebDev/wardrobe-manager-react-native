@@ -76,11 +76,11 @@
       "expo-image",
       "@react-native-community/datetimepicker"
     ],
-    "owner": "prahladsingh7512s-team",
     "extra": {
       "eas": {
-        "projectId": "7e4fc839-ead3-44f0-9641-332db899fe83"
+        "projectId": "29043db0-c219-4f8a-bee4-89cf0ccbf5d9"
       }
-    }
+    },
+    "owner": "maohsama"
   }
 }
