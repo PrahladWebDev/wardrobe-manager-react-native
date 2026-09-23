@@ -217,6 +217,7 @@ export default function WardrobeScreen({ navigation }) {
       />
 
       <FlatList
+        style={{ flex: 1 }}
         data={status === 'ready' ? items : []}
         keyExtractor={(i) => i._id}
         numColumns={2}
@@ -288,5 +289,5 @@ const makeStyles = (theme) => StyleSheet.create({
     backgroundColor: theme.colors.text, alignItems: 'center', justifyContent: 'center',
   },
   filterCountText: { color: theme.colors.bg, fontSize: 11, fontWeight: '800' },
-  chipRow: { flexGrow: 0, marginBottom: 2 },
+  chipRow: { flexGrow: 0, flexShrink: 0, marginBottom: 10 },
 });
