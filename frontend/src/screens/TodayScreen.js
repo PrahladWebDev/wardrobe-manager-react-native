@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Location from 'expo-location';
 import api from '../api/client';
@@ -17,7 +17,8 @@ import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import useFocusedFetch from '../hooks/useFocusedFetch';
 import { haptic } from '../utils/haptics';
-import { formatLongDate } from '../utils/dates';
+import { formatLongDate, localDateStr } from '../utils/dates';
+import { useFocusEffect } from '@react-navigation/native';
 
 async function getCoords(setDenied) {
   try {
@@ -54,6 +55,30 @@ export default function TodayScreen({ navigation }) {
   const toast = useToast();
   const [locationDenied, setLocationDenied] = useState(false);
   const [logging, setLogging] = useState(false);
+  const [plan, setPlan] = useState(null);           // outfit planned on the Calendar for today
+
+  useFocusEffect(React.useCallback(() => {
+    const day = localDateStr();
+    api.get('/plans', { params: { from: day, to: day } })
+      .then((r) => setPlan((r.data.plans || [])[0] || null))
+      .catch(() => {});
+  }, []));
+
+  const planPieces = (plan?.outfit?.items || plan?.items || []).filter(Boolean)
+    .map((it) => ({ label: it.category, category: it.category, item: it }));
+
+  const wearPlan = async () => {
+    setLogging(true);
+    try {
+      if (plan.outfit?._id) await api.post(`/outfits/${plan.outfit._id}/wear`);
+      else await Promise.all(planPieces.map((p) => api.post(`/items/${p.item._id}/wear`)));
+      haptic.success();
+      toast('Logged your planned outfit');
+      refresh();
+    } catch (err) {
+      haptic.error(); toast(err.message, 'error');
+    } finally { setLogging(false); }
+  };
 
   const { data, status, error, refreshing, refresh, reload } = useFocusedFetch(async () => {
     const coords = await getCoords(setLocationDenied);
@@ -106,10 +131,21 @@ export default function TodayScreen({ navigation }) {
 
       {locationDenied && (
         <View style={styles.notice}>
-          <Ionicons name="location-outline" size={16} color={theme.colors.info} />
+          <Icon name="location-outline" size={16} color={theme.colors.info} />
           <Text style={[theme.typography.caption, { marginLeft: 8, flex: 1 }]}>Location is off, so this uses default weather. Enable it for sharper picks.</Text>
         </View>
       )}
+
+      {planPieces.length ? (
+        <>
+          <View style={styles.sectionHead}>
+            <Text style={theme.typography.h2}>Planned for today</Text>
+            <PillBadge label={plan.outfit?.name || 'Your pick'} tone="accent" />
+          </View>
+          <OutfitCollage pieces={planPieces} onPressPiece={openPiece} tileAspect={0.9} />
+          <Button title="I wore this" icon="checkmark-done-outline" onPress={wearPlan} loading={logging} style={{ marginTop: 12 }} />
+        </>
+      ) : null}
 
       {status === 'loading' && <HeroSkeleton />}
 
@@ -118,7 +154,7 @@ export default function TodayScreen({ navigation }) {
       {status === 'ready' && (
         <>
           <View style={styles.sectionHead}>
-            <Text style={theme.typography.h2}>Suggested outfit</Text>
+            <Text style={theme.typography.h2}>{planPieces.length ? 'Or try this' : 'Suggested outfit'}</Text>
             {data?.rotation?.days > 0 && <PillBadge label={`${data.rotation.days}-day rotation`} tone="accent" />}
           </View>
 
@@ -138,7 +174,7 @@ export default function TodayScreen({ navigation }) {
 
           {missing.length > 0 && chosen.length > 0 && (
             <View style={styles.notice}>
-              <Ionicons name="alert-circle-outline" size={16} color={theme.colors.danger} />
+              <Icon name="alert-circle-outline" size={16} color={theme.colors.danger} />
               <Text style={[theme.typography.caption, { marginLeft: 8, flex: 1 }]}>
                 Missing {missing.join(', ')} for this weather. Add some for complete looks.
               </Text>

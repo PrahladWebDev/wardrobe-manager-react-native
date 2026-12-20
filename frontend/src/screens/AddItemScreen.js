@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import api from '../api/client';
@@ -172,14 +172,14 @@ export default function AddItemScreen({ navigation, route }) {
               accessibilityRole="button"
               accessibilityLabel={`Remove photo ${i + 1}`}
             >
-              <Ionicons name="close" size={16} color="#FFFFFF" />
+              <Icon name="close" size={16} color="#FFFFFF" />
             </TouchableOpacity>
             {i === 0 && <View style={styles.coverTag}><Text style={styles.coverText}>COVER</Text></View>}
           </View>
         ))}
         {images.length < MAX_PHOTOS && (
           <TouchableOpacity style={styles.addThumb} onPress={() => setPhotoSheet(true)} accessibilityRole="button" accessibilityLabel="Add photo">
-            <Ionicons name="camera-outline" size={26} color={theme.colors.accent} />
+            <Icon name="camera-outline" size={26} color={theme.colors.accent} />
             <Text style={[theme.typography.small, { marginTop: 4 }]}>{images.length ? 'ADD MORE' : 'ADD PHOTO'}</Text>
           </TouchableOpacity>
         )}
@@ -195,7 +195,7 @@ export default function AddItemScreen({ navigation, route }) {
           accessibilityState={{ checked: removeBg }}
           accessibilityLabel="Remove background from new photos"
         >
-          <Ionicons name={removeBg ? 'checkbox' : 'square-outline'} size={22} color={removeBg ? theme.colors.accent : theme.colors.textFaint} />
+          <Icon name={removeBg ? 'checkbox' : 'square-outline'} size={22} color={removeBg ? theme.colors.accent : theme.colors.textFaint} />
           <Text style={[theme.typography.bodyMuted, { marginLeft: 8 }]}>Remove background from new photos</Text>
         </TouchableOpacity>
       )}

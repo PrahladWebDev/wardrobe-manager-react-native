@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { View, FlatList, StyleSheet, TouchableOpacity, TextInput, RefreshControl, ActivityIndicator, Text } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, FlatList, StyleSheet, TouchableOpacity, TextInput, RefreshControl, ActivityIndicator, Text, Alert } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import Icon from '../components/Icon';
 import { useFocusEffect } from '@react-navigation/native';
 import api from '../api/client';
 import Screen from '../components/Screen';
@@ -17,6 +18,13 @@ import { useToast } from '../context/ToastContext';
 import useDebounce from '../hooks/useDebounce';
 import { haptic } from '../utils/haptics';
 import { DRESS_CODES } from '../constants/dressCodes';
+import GettingStarted from '../components/GettingStarted';
+import { useAuth } from '../context/AuthContext';
+import { useT } from '../i18n';
+import { saveCloset, loadCloset, laundryReminderOn } from '../utils/closetCache';
+import { updateLaundryReminder } from '../utils/notifications';
+
+const ONBOARD_HIDDEN = 'foldd_onboarding_hidden';
 
 const CATEGORIES = ['all', 'top', 'bottom', 'dress', 'outerwear', 'shoes', 'accessory', 'bag'];
 // Android's horizontal FlatList sometimes keeps a stale scroll offset after this screen
@@ -31,6 +39,15 @@ export default function WardrobeScreen({ navigation }) {
   const theme = useTheme();
   const styles = makeStyles(theme);
   const toast = useToast();
+  const t = useT();
+  const { user } = useAuth();
+  const [total, setTotal] = useState(0);
+  const [offline, setOffline] = useState(false);           // showing the copy saved on the phone
+  const [selecting, setSelecting] = useState(false);       // multi-select mode
+  const [picked, setPicked] = useState([]);                // selected item ids
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [outfitCount, setOutfitCount] = useState(null);
+  const [onboardHidden, setOnboardHidden] = useState(true);
 
   const [items, setItems] = useState([]);
   const [status, setStatus] = useState('loading'); // loading | ready | error
@@ -76,13 +93,67 @@ export default function WardrobeScreen({ navigation }) {
       setHasMore(!!data.pagination?.hasMore);
       setPage(targetPage);
       setError(null);
+      setOffline(false);
       setStatus('ready');
+      // The unfiltered first page is the closet: keep a copy for offline use.
+      if (!append && !Object.keys(params).length) {
+        setTotal(data.pagination?.total || data.items.length);
+        saveCloset(data.items, data.pagination?.total || data.items.length);
+      }
     } catch (err) {
       if (id !== requestId.current) return;
+      if (err.offline && !append && !hasLoaded.current) {
+        const cached = await loadCloset();
+        if (cached?.items?.length) {
+          setItems(cached.items); setTotal(cached.total || cached.items.length);
+          setHasMore(false); setOffline(true); setStatus('ready');
+          return;
+        }
+      }
       if (hasLoaded.current) toast(err.message, 'error');
       else { setError(err.message); setStatus('error'); }
     }
   }, [params, toast]);
+
+  // Small checks for the getting-started card and the laundry reminder.
+  const refreshSideInfo = useCallback(async () => {
+    try {
+      const [laundry, outfits, hidden] = await Promise.all([
+        api.get('/items', { params: { inLaundry: 'true', limit: 1 } }),
+        api.get('/outfits', { params: { limit: 1 } }),
+        AsyncStorage.getItem(ONBOARD_HIDDEN),
+      ]);
+      setOutfitCount(outfits.data.pagination?.total ?? (outfits.data.outfits || []).length);
+      setOnboardHidden(hidden === '1');
+      updateLaundryReminder(laundry.data.pagination?.total || 0, await laundryReminderOn()).catch(() => {});
+    } catch { /* offline: leave as is */ }
+  }, []);
+  useFocusEffect(useCallback(() => { refreshSideInfo(); }, [refreshSideInfo]));
+
+  const togglePick = (id) => setPicked((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const exitSelect = () => { setSelecting(false); setPicked([]); };
+
+  // One action for all selected pieces.
+  const bulk = async (action) => {
+    if (!picked.length) return;
+    if (action === 'outfit') {
+      navigation.navigate('OutfitsTab', { screen: 'CreateOutfit', params: { preset: { items: picked } }, initial: false });
+      exitSelect();
+      return;
+    }
+    setBulkBusy(true);
+    try {
+      const { data } = await api.post('/items/bulk', { ids: picked, action });
+      const byId = Object.fromEntries((data.items || []).map((i) => [i._id, i]));
+      setItems((prev) => prev.map((i) => (byId[i._id] ? { ...i, ...byId[i._id] } : i)));
+      haptic.success();
+      toast(data.message || t('Done'));
+      exitSelect();
+      refreshSideInfo();
+    } catch (err) {
+      haptic.error(); toast(err.message, 'error');
+    } finally { setBulkBusy(false); }
+  };
 
   useFocusEffect(useCallback(() => { fetchItems(1, false); }, [fetchItems]));
 
@@ -95,12 +166,12 @@ export default function WardrobeScreen({ navigation }) {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await fetchItems(1, false);
+    await Promise.all([fetchItems(1, false), refreshSideInfo()]);
     setRefreshing(false);
   };
 
   const loadMore = async () => {
-    if (!hasMore || loadingMore || status !== 'ready') return;
+    if (!hasMore || loadingMore || status !== 'ready' || offline) return;
     setLoadingMore(true);
     await fetchItems(page + 1, true);
     setLoadingMore(false);
@@ -137,6 +208,30 @@ export default function WardrobeScreen({ navigation }) {
     { key: 'status', title: 'Status', value: statusFilter, options: STATUS, onChange: setStatusFilter },
   ];
 
+  const showOnboarding = !onboardHidden && !anyFilter && !offline && status === 'ready' && outfitCount !== null
+    && (total < 5 || outfitCount === 0 || !user?.homeCity);
+  const steps = [
+    { key: 'items', label: t('Add 5 pieces to your closet'), done: total >= 5, progress: `${Math.min(total, 5)}/5`, onPress: () => navigation.navigate('AddItem') },
+    { key: 'outfit', label: t('Create your first outfit'), done: (outfitCount || 0) > 0, onPress: () => navigation.navigate('OutfitsTab', { screen: 'CreateOutfit', initial: false }) },
+    { key: 'city', label: t('Set your home city for weather'), done: !!user?.homeCity, onPress: () => navigation.navigate('Profile') },
+  ];
+  const hideOnboarding = () => { setOnboardHidden(true); AsyncStorage.setItem(ONBOARD_HIDDEN, '1').catch(() => {}); };
+
+  const listHeader = (
+    <>
+      {offline ? (
+        <View style={styles.offline}>
+          <Icon fa="wifi" size={14} color={theme.colors.text} />
+          <Text style={[theme.typography.small, { flex: 1, marginLeft: 8 }]}>{t('Offline — showing your saved closet.')}</Text>
+          <TouchableOpacity onPress={() => fetchItems(1, false)} hitSlop={theme.hitSlop}>
+            <Text style={[theme.typography.small, { color: theme.colors.accent, fontWeight: '700' }]}>{t('Retry')}</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+      {showOnboarding ? <GettingStarted steps={steps} onDismiss={hideOnboarding} /> : null}
+    </>
+  );
+
   const renderEmpty = () => {
     if (status === 'loading') return <SkeletonGrid count={6} style={{ paddingHorizontal: 16 }} />;
     if (status === 'error') return <ErrorState message={error} onRetry={() => { setStatus('loading'); fetchItems(1, false); }} />;
@@ -162,22 +257,26 @@ export default function WardrobeScreen({ navigation }) {
 
   return (
     <Screen
-      title="My Closet"
+      title={selecting ? t('{n} selected', { n: picked.length }) : t('My Closet')}
+      subtitle={!selecting && status === 'ready' && total ? t('{n} pieces', { n: total }) : undefined}
       padded={false}
-      right={
+      right={selecting ? (
+        <IconButton name="close" label={t('Cancel selection')} onPress={exitSelect} />
+      ) : (
         <>
-          <IconButton name="bag-handle-outline" label="Wishlist" onPress={() => navigation.navigate('Wishlist')} />
-          <IconButton name="build-outline" label="Repair tracker" onPress={() => navigation.navigate('RepairTracker')} />
-          <IconButton name="add" label="Add item" variant="filled" size={24} onPress={() => navigation.navigate('AddItem')} />
+          <IconButton name="checkbox" label={t('Select items')} onPress={() => { haptic.select(); setSelecting(true); }} disabled={!items.length || offline} />
+          <IconButton name="recycle-outline" label={t('Declutter')} onPress={() => navigation.navigate('Declutter')} />
+          <IconButton name="bag-handle-outline" label={t('Wishlist')} onPress={() => navigation.navigate('Wishlist')} />
+          <IconButton name="build-outline" label={t('Repair tracker')} onPress={() => navigation.navigate('RepairTracker')} />
         </>
-      }
+      )}
     >
       <View style={styles.searchRow}>
         <View style={styles.searchBox}>
-          <Ionicons name="search-outline" size={18} color={theme.colors.textFaint} />
+          <Icon name="search-outline" size={18} color={theme.colors.textFaint} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search your closet…"
+            placeholder={t('Search your closet…')}
             placeholderTextColor={theme.colors.textFaint}
             value={search}
             onChangeText={setSearch}
@@ -187,7 +286,7 @@ export default function WardrobeScreen({ navigation }) {
           />
           {search ? (
             <TouchableOpacity onPress={() => setSearch('')} hitSlop={theme.hitSlop} accessibilityRole="button" accessibilityLabel="Clear search">
-              <Ionicons name="close-circle" size={18} color={theme.colors.textFaint} />
+              <Icon name="close-circle" size={18} color={theme.colors.textFaint} />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -197,7 +296,7 @@ export default function WardrobeScreen({ navigation }) {
           accessibilityRole="button"
           accessibilityLabel={`Filters${activeFilterCount ? `, ${activeFilterCount} active` : ''}`}
         >
-          <Ionicons name="options-outline" size={20} color={activeFilterCount > 0 ? theme.colors.onAccent : theme.colors.text} />
+          <Icon name="options-outline" size={20} color={activeFilterCount > 0 ? theme.colors.onAccent : theme.colors.text} />
           {activeFilterCount > 0 && (
             <View style={styles.filterCount}><Text style={styles.filterCountText}>{activeFilterCount}</Text></View>
           )}
@@ -232,13 +331,34 @@ export default function WardrobeScreen({ navigation }) {
         renderItem={({ item }) => (
           <ItemCard
             item={item}
+            selected={selecting && picked.includes(item._id)}
+            onToggleSelect={selecting ? () => { haptic.select(); togglePick(item._id); } : undefined}
             onPress={() => navigation.navigate('ItemDetail', { id: item._id })}
-            onLongPress={setActionItem}
+            onLongPress={selecting || offline ? undefined : setActionItem}
           />
         )}
+        ListHeaderComponent={listHeader}
         ListFooterComponent={loadingMore ? <ActivityIndicator color={theme.colors.accent} style={{ marginVertical: 16 }} /> : null}
         ListEmptyComponent={renderEmpty()}
       />
+
+      {selecting ? (
+        <View style={styles.bulkBar}>
+          {[
+            ['soap', t('Laundry'), 'laundry'],
+            ['shirt', t('Clean'), 'clean'],
+            ['check-double', t('Wore'), 'wear'],
+            ['heart', t('Favorite'), 'favorite'],
+            ['layer-group', t('Outfit'), 'outfit'],
+          ].map(([fa, label, action]) => (
+            <TouchableOpacity key={action} disabled={!picked.length || bulkBusy} onPress={() => bulk(action)} accessibilityRole="button" accessibilityLabel={label}
+              style={[styles.bulkBtn, (!picked.length || bulkBusy) && { opacity: 0.4 }]}>
+              <Icon fa={fa} size={18} color={theme.colors.text} />
+              <Text style={[theme.typography.small, { marginTop: 3, color: theme.colors.text }]}>{label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
 
       <FilterSheet
         visible={filtersOpen}
@@ -258,6 +378,7 @@ export default function WardrobeScreen({ navigation }) {
           { label: actionItem.inLaundry ? 'Mark as clean' : 'Move to laundry', icon: 'water-outline', onPress: () => quickAction('laundry') },
           { label: actionItem.favorite ? 'Remove from favorites' : 'Add to favorites', icon: actionItem.favorite ? 'heart-dislike-outline' : 'heart-outline', onPress: () => quickAction('favorite') },
           { label: 'Open details', icon: 'open-outline', onPress: () => navigation.navigate('ItemDetail', { id: actionItem._id }) },
+          { label: 'Select more…', icon: 'checkbox', onPress: () => { setSelecting(true); setPicked([actionItem._id]); } },
         ] : []}
       />
     </Screen>
@@ -290,4 +411,12 @@ const makeStyles = (theme) => StyleSheet.create({
   },
   filterCountText: { color: theme.colors.bg, fontSize: 11, fontWeight: '800' },
   chipRow: { flexGrow: 0, flexShrink: 0, marginBottom: 10 },
+  offline: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginBottom: 12, padding: 10, borderRadius: theme.radius.md, backgroundColor: theme.colors.accentSoft },
+  bulkBar: {
+    // Leaves room on the right for the floating + button.
+    position: 'absolute', left: 16, right: 84, bottom: theme.layout.tabBarHeight + 24, flexDirection: 'row',
+    backgroundColor: theme.colors.surface, borderRadius: theme.radius.pill, borderWidth: theme.border.width, borderColor: theme.colors.text,
+    paddingVertical: 6, paddingHorizontal: 4, ...theme.shadow.card,
+  },
+  bulkBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 6 },
 });

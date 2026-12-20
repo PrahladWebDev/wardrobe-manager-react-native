@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal, Pressable, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
 import { haptic } from '../utils/haptics';
@@ -34,7 +34,7 @@ export default function ActionSheet({ visible, title, subtitle, actions = [], on
               style={styles.row}
             >
               <View style={[styles.rowIcon, a.destructive && { backgroundColor: theme.colors.dangerSoft }]}>
-                <Ionicons name={a.icon || 'ellipse-outline'} size={20} color={a.destructive ? theme.colors.danger : theme.colors.accent} />
+                <Icon name={a.icon || 'ellipse-outline'} size={20} color={a.destructive ? theme.colors.danger : theme.colors.accent} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[theme.typography.body, { fontWeight: '600', color: a.destructive ? theme.colors.danger : theme.colors.text }]}>{a.label}</Text>

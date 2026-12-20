@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import Button from './Button';
 import { useTheme } from '../context/ThemeContext';
 
@@ -12,7 +12,7 @@ export default function EmptyState({ icon = 'shirt-outline', title, subtitle, ac
   return (
     <View style={[styles.container, compact && styles.compact, style]}>
       <View style={styles.iconWrap}>
-        <Ionicons name={icon} size={30} color={theme.colors.accent} />
+        <Icon name={icon} size={30} color={theme.colors.accent} />
       </View>
       <Text style={[theme.typography.h3, { marginTop: 14, textAlign: 'center' }]}>{title}</Text>
       {subtitle ? <Text style={[theme.typography.bodyMuted, { textAlign: 'center', marginTop: 4 }]}>{subtitle}</Text> : null}

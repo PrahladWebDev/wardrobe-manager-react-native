@@ -12,6 +12,8 @@ import ItemCard from '../components/ItemCard';
 import ErrorState from '../components/ErrorState';
 import { StatSkeleton, Skeleton } from '../components/Skeleton';
 import { useTheme } from '../context/ThemeContext';
+import InsightsSwitch from '../components/InsightsSwitch';
+import { useT } from '../i18n';
 import useFocusedFetch from '../hooks/useFocusedFetch';
 import { haptic } from '../utils/haptics';
 import { swatchFor } from '../constants/colors';
@@ -48,6 +50,7 @@ function Segmented({ value, onChange, options }) {
 }
 
 export default function StatsScreen({ navigation }) {
+  const t = useT();
   const theme = useTheme();
   const styles = makeStyles(theme);
   const [tab, setTab] = useState('overview');
@@ -77,7 +80,7 @@ export default function StatsScreen({ navigation }) {
   const openItem = (item) => navigation.navigate('WardrobeTab', { screen: 'ItemDetail', params: { id: item._id }, initial: false });
 
   return (
-    <Screen title="Closet stats" subtitle="What you own, and what you actually wear" scroll refreshing={summary.refreshing || timeline.refreshing} onRefresh={refresh}>
+    <Screen title={t('Insights')} subtitle={t('What you own, and what you actually wear')} right={<InsightsSwitch active="Stats" />} scroll refreshing={summary.refreshing || timeline.refreshing} onRefresh={refresh}>
       <Segmented value={tab} onChange={setTab} options={[{ key: 'overview', label: 'Overview' }, { key: 'insights', label: 'Insights' }]} />
 
       {summary.status === 'loading' && (

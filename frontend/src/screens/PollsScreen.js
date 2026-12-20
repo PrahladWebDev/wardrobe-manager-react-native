@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, FlatList, StyleSheet, RefreshControl } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import api from '../api/client';
 import Screen from '../components/Screen';
 import Card from '../components/Card';
@@ -59,7 +59,7 @@ export default function PollsScreen({ navigation }) {
                 <PillBadge label={item.isOpen ? 'Open' : 'Closed'} tone={item.isOpen ? 'success' : 'neutral'} />
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={20} color={theme.colors.textFaint} />
+            <Icon name="chevron-forward" size={20} color={theme.colors.textFaint} />
           </Card>
         )}
         ListEmptyComponent={renderEmpty()}

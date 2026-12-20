@@ -1,6 +1,6 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import { useTheme } from '../context/ThemeContext';
 import { haptic } from '../utils/haptics';
 
@@ -20,7 +20,7 @@ export default function Chip({ label, active, onPress, icon, style, textStyle, s
       style={[styles.chip, small && styles.small, active && styles.active, style]}
     >
       <View style={styles.content}>
-        {icon ? <Ionicons name={icon} size={14} color={color} style={{ marginRight: 6 }} /> : null}
+        {icon ? <Icon name={icon} size={14} color={color} style={{ marginRight: 6 }} /> : null}
         <Text style={[styles.text, small && { fontSize: 12 }, { color }, textStyle]}>{label}</Text>
       </View>
     </TouchableOpacity>

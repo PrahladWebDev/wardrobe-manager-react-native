@@ -3,7 +3,7 @@ import { View, ActivityIndicator } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme, getFocusedRouteNameFromRoute, useNavigationState } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import Fab from '../components/Fab';
@@ -36,12 +36,15 @@ import RepairTrackerScreen from '../screens/RepairTrackerScreen';
 import WishlistScreen from '../screens/WishlistScreen';
 import WishlistFormScreen from '../screens/WishlistFormScreen';
 import DeleteAccountScreen from '../screens/DeleteAccountScreen';
+import DeclutterScreen from '../screens/DeclutterScreen';
+import { useT } from '../i18n';
 
 const AuthStack = createNativeStackNavigator();
 const RootStack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
 const WardrobeStack = createNativeStackNavigator();
 const OutfitsStack = createNativeStackNavigator();
+const InsightsStack = createNativeStackNavigator();
 
 // Shared native-header look for pushed screens. Tab roots hide the native
 // header and draw their own via <Screen title=...> so every tab reads the same.
@@ -76,6 +79,7 @@ function WardrobeStackNav() {
         options={({ route }) => ({ title: route.params?.item ? 'Edit Item' : 'Add Item', presentation: 'modal' })}
       />
       <WardrobeStack.Screen name="ItemDetail" component={ItemDetailScreen} options={{ title: 'Item' }} />
+      <WardrobeStack.Screen name="Declutter" component={DeclutterScreen} options={{ title: 'Declutter' }} />
       <WardrobeStack.Screen
         name="BarcodeScan"
         component={BarcodeScanScreen}
@@ -105,6 +109,18 @@ function OutfitsStackNav() {
   );
 }
 
+// Calendar and Stats share one tab; the switch at the top of each flips
+// between them without an animation, so it feels like one screen.
+function InsightsStackNav() {
+  const screenOptions = useStackScreenOptions();
+  return (
+    <InsightsStack.Navigator screenOptions={{ ...screenOptions, headerShown: false, animation: 'none' }}>
+      <InsightsStack.Screen name="Calendar" component={CalendarScreen} />
+      <InsightsStack.Screen name="Stats" component={StatsScreen} />
+    </InsightsStack.Navigator>
+  );
+}
+
 // Tabs that contain a nested stack have a "root" screen — the tab bar (and
 // the quick-add button) should only show while that root screen is focused,
 // and hide for any screen pushed on top of it (AddItem, ItemDetail, etc.).
@@ -113,13 +129,13 @@ const TAB_ROOT_SCREEN = {
   OutfitsTab: 'Outfits',
 };
 
+// Font Awesome icon for each tab: [glyph, regular-style when idle?]
 const TAB_ICONS = {
-  WardrobeTab: ['shirt-outline', 'shirt'],
-  Today: ['sunny-outline', 'sunny'],
-  OutfitsTab: ['albums-outline', 'albums'],
-  Calendar: ['calendar-outline', 'calendar'],
-  Stats: ['stats-chart-outline', 'stats-chart'],
-  Profile: ['person-outline', 'person'],
+  WardrobeTab: ['shirt', false],
+  Today: ['sun', true],
+  OutfitsTab: ['layer-group', false],
+  InsightsTab: ['chart-simple', false],
+  Profile: ['user', true],
 };
 
 // True while a tab's root screen is on top (nothing pushed, no root modal).
@@ -140,6 +156,7 @@ function useIsTabRootFocused() {
 
 function MainTabs() {
   const theme = useTheme();
+  const t = useT();
   const showFab = useIsTabRootFocused();
 
   return (
@@ -183,19 +200,25 @@ function MainTabs() {
               justifyContent: 'center',
             },
             tabBarIcon: ({ color, focused }) => {
-              const [outline, filled] = TAB_ICONS[route.name] || ['ellipse-outline', 'ellipse'];
-              return <Ionicons name={focused ? filled : outline} size={22} color={color} />;
+              const [glyph, regularWhenIdle] = TAB_ICONS[route.name] || ['circle', false];
+              return (
+                <Icon
+                  fa={glyph}
+                  solid={focused || !regularWhenIdle}
+                  size={focused ? 22 : 20}
+                  color={focused ? theme.colors.accent : color}
+                />
+              );
             },
           };
         }}
         screenListeners={{ tabPress: () => haptic.select() }}
       >
-        <Tabs.Screen name="WardrobeTab" component={WardrobeStackNav} options={{ title: 'Closet', tabBarAccessibilityLabel: 'Closet' }} />
-        <Tabs.Screen name="Today" component={TodayScreen} options={{ title: 'Today', tabBarAccessibilityLabel: 'Today' }} />
-        <Tabs.Screen name="OutfitsTab" component={OutfitsStackNav} options={{ title: 'Outfits', tabBarAccessibilityLabel: 'Outfits' }} />
-        <Tabs.Screen name="Calendar" component={CalendarScreen} options={{ title: 'Calendar', tabBarAccessibilityLabel: 'Calendar' }} />
-        <Tabs.Screen name="Stats" component={StatsScreen} options={{ title: 'Stats', tabBarAccessibilityLabel: 'Stats' }} />
-        <Tabs.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profile', tabBarAccessibilityLabel: 'Profile' }} />
+        <Tabs.Screen name="WardrobeTab" component={WardrobeStackNav} options={{ title: t('Closet'), tabBarAccessibilityLabel: t('Closet') }} />
+        <Tabs.Screen name="Today" component={TodayScreen} options={{ title: t('Today'), tabBarAccessibilityLabel: t('Today') }} />
+        <Tabs.Screen name="OutfitsTab" component={OutfitsStackNav} options={{ title: t('Outfits'), tabBarAccessibilityLabel: t('Outfits') }} />
+        <Tabs.Screen name="InsightsTab" component={InsightsStackNav} options={{ title: t('Insights'), tabBarAccessibilityLabel: t('Insights') }} />
+        <Tabs.Screen name="Profile" component={ProfileScreen} options={{ title: t('Profile'), tabBarAccessibilityLabel: t('Profile') }} />
       </Tabs.Navigator>
       <Fab visible={showFab} />
     </View>
@@ -229,6 +252,25 @@ function StartupLoading() {
   );
 }
 
+// foldd://poll/CODE (from a shared poll link) opens the vote screen with the
+// code filled in. Also: foldd://closet, foldd://today, foldd://outfits, foldd://insights.
+const linking = {
+  prefixes: ['foldd://'],
+  config: {
+    screens: {
+      Main: {
+        screens: {
+          WardrobeTab: { screens: { Wardrobe: 'closet', Declutter: 'declutter' } },
+          Today: 'today',
+          OutfitsTab: { screens: { Outfits: 'outfits', VotePoll: 'poll/:code' } },
+          InsightsTab: { screens: { Calendar: 'insights', Stats: 'stats' } },
+          Profile: 'profile',
+        },
+      },
+    },
+  },
+};
+
 export default function AppNavigator() {
   const { user, loading } = useAuth();
   const theme = useTheme();
@@ -248,7 +290,7 @@ export default function AppNavigator() {
   };
 
   return (
-    <NavigationContainer theme={navTheme}>
+    <NavigationContainer theme={navTheme} linking={linking}>
       <RootStack.Navigator screenOptions={{ ...rootOptions, headerShown: false }}>
         {user ? (
           <RootStack.Group>

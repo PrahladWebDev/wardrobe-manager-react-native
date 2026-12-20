@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, FlatList, StyleSheet, TouchableOpacity, Share } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import api from '../api/client';
+import { sharePoll } from '../utils/pollLink';
 import Screen from '../components/Screen';
 import Input from '../components/Input';
 import Button from '../components/Button';
@@ -45,7 +46,7 @@ export default function CreatePollScreen({ navigation }) {
     try {
       const { data } = await api.post('/polls', { question: question.trim() || 'Which outfit should I wear?', outfitIds: selected });
       haptic.success();
-      await Share.share({ message: `Help me pick an outfit! Open FoldD → Outfits → Polls → Enter a code, and enter: ${data.poll.code}` });
+      await sharePoll(data.poll).catch(() => {});
       navigation.replace('PollResults', { id: data.poll._id });
     } catch (err) {
       haptic.error();
@@ -97,7 +98,7 @@ export default function CreatePollScreen({ navigation }) {
                 <Thumb uri={cover} category="top" fill aspectRatio={1} radius={theme.radius.md} style={{ marginBottom: 8 }}>
                   {isSelected && (
                     <View style={styles.checkBadge}>
-                      <Ionicons name="checkmark" size={14} color={theme.colors.onAccent} />
+                      <Icon name="checkmark" size={14} color={theme.colors.onAccent} />
                     </View>
                   )}
                 </Thumb>

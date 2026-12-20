@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import api from '../api/client';
 import Screen from '../components/Screen';
 import Input from '../components/Input';
@@ -13,19 +13,21 @@ import { useToast } from '../context/ToastContext';
 import { haptic } from '../utils/haptics';
 import { getDeviceId } from '../utils/deviceId';
 
-export default function VotePollScreen() {
+export default function VotePollScreen({ route }) {
   const theme = useTheme();
   const styles = makeStyles(theme);
   const toast = useToast();
-  const [code, setCode] = useState('');
+  // Opened from a shared link (foldd://poll/CODE): the code is filled in and looked up at once.
+  const linkCode = String(route?.params?.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const [code, setCode] = useState(linkCode);
   const [codeError, setCodeError] = useState('');
   const [poll, setPoll] = useState(null);
   const [loading, setLoading] = useState(false);
   const [voting, setVoting] = useState(null);
   const [votedOptionId, setVotedOptionId] = useState(null);
 
-  const lookup = async () => {
-    const trimmed = code.trim().toUpperCase();
+  const lookup = async (override) => {
+    const trimmed = (typeof override === 'string' ? override : code).trim().toUpperCase();
     if (trimmed.length < 4) return setCodeError('Codes are 6 characters, like F7K2QX');
     setCodeError('');
     setLoading(true);
@@ -42,6 +44,11 @@ export default function VotePollScreen() {
       setLoading(false);
     }
   };
+
+  const autoLooked = useRef('');
+  useEffect(() => {
+    if (linkCode && autoLooked.current !== linkCode) { autoLooked.current = linkCode; setCode(linkCode); lookup(linkCode); }
+  }, [linkCode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const vote = async (optionId) => {
     setVoting(optionId);
@@ -110,11 +117,11 @@ export default function VotePollScreen() {
                   )}
                 </View>
                 {isVoted ? (
-                  <Ionicons name="checkmark-circle" size={24} color={theme.colors.success} />
+                  <Icon name="checkmark-circle" size={24} color={theme.colors.success} />
                 ) : voting === opt._id ? (
-                  <Ionicons name="ellipsis-horizontal" size={22} color={theme.colors.textFaint} />
+                  <Icon name="ellipsis-horizontal" size={22} color={theme.colors.textFaint} />
                 ) : (
-                  <Ionicons name="chevron-forward" size={18} color={theme.colors.textFaint} />
+                  <Icon name="chevron-forward" size={18} color={theme.colors.textFaint} />
                 )}
               </Card>
             );

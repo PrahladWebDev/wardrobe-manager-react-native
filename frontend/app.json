@@ -2,7 +2,7 @@
   "expo": {
     "name": "FoldD",
     "slug": "wardrobe-manager",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -15,7 +15,11 @@
       "assets/**/*"
     ],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.wardrobemanager.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.wardrobemanager.app",
@@ -27,9 +31,12 @@
       },
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.RECORD_AUDIO",
         "android.permission.CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
       ]
     },
     "web": {
@@ -53,7 +60,9 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Allow FoldD to use your location to suggest weather-appropriate outfits."
+          "locationWhenInUsePermission": "Allow FoldD to use your approximate location to suggest outfits for today's weather.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
         }
       ],
       [
@@ -74,13 +83,24 @@
       "expo-font",
       "expo-status-bar",
       "expo-image",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-secure-store",
+      "expo-updates"
     ],
     "extra": {
       "eas": {
         "projectId": "29043db0-c219-4f8a-bee4-89cf0ccbf5d9"
       }
     },
-    "owner": "maohsama"
+    "owner": "maohsama",
+    "scheme": "foldd",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/29043db0-c219-4f8a-bee4-89cf0ccbf5d9",
+      "fallbackToCacheTimeout": 0,
+      "checkAutomatically": "ON_LOAD"
+    }
   }
 }

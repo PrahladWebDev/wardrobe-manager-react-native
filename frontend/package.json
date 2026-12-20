@@ -1,12 +1,14 @@
 {
   "name": "wardrobe-manager-app",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "main": "node_modules/expo/AppEntry.js",
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "lint": "eslint .",
+    "update:prod": "eas update --channel production"
   },
   "dependencies": {
     "@expo-google-fonts/playfair-display": "^0.4.2",
@@ -19,8 +21,11 @@
     "axios": "^1.7.7",
     "babel-preset-expo": "~57.0.0",
     "expo": "^57.0.0",
+    "expo-asset": "~57.0.17",
     "expo-camera": "~57.0.5",
+    "expo-constants": "~57.0.18",
     "expo-device": "~57.0.2",
+    "expo-file-system": "~57.0.7",
     "expo-font": "~57.0.4",
     "expo-haptics": "~57.0.3",
     "expo-image": "~57.0.5",
@@ -28,17 +33,23 @@
     "expo-linear-gradient": "~57.0.2",
     "expo-location": "~57.0.17",
     "expo-notifications": "~57.0.18",
+    "expo-secure-store": "~57.0.4",
+    "expo-sharing": "~57.0.20",
     "expo-splash-screen": "~57.0.9",
     "expo-status-bar": "~57.0.1",
+    "expo-updates": "~57.0.22",
     "react": "19.2.3",
     "react-native": "0.86.3",
     "react-native-calendars": "^1.1314.0",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.0",
-    "react-native-svg": "15.15.4"
+    "react-native-svg": "15.15.4",
+    "react-native-view-shot": "^5.1.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.25.2"
+    "@babel/core": "^7.25.2",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~57.0.2"
   },
   "private": true
 }

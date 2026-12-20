@@ -1,6 +1,6 @@
 import React from 'react';
 import { TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import { useTheme } from '../context/ThemeContext';
 import { haptic } from '../utils/haptics';
 
@@ -20,7 +20,7 @@ export default function IconButton({ name, label, onPress, size = 22, color, var
       activeOpacity={0.75}
       style={[styles.base, variant === 'soft' && styles.soft, variant === 'filled' && styles.filled, disabled && { opacity: 0.4 }, style]}
     >
-      <Ionicons name={name} size={size} color={iconColor} />
+      <Icon name={name} size={size} color={iconColor} />
     </TouchableOpacity>
   );
 }

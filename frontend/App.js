@@ -8,6 +8,9 @@ import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { ToastProvider } from './src/context/ToastContext';
 import AppNavigator from './src/navigation/AppNavigator';
 import { scheduleDailyLogReminder } from './src/utils/notifications';
+import ErrorBoundary from './src/components/ErrorBoundary';
+import { LanguageProvider } from './src/i18n';
+import { fetchUpdateInBackground } from './src/utils/appUpdates';
 
 function StartupScreen({ message = 'Loading your wardrobe…' }) {
   const theme = useTheme();
@@ -50,7 +53,7 @@ function StartupScreen({ message = 'Loading your wardrobe…' }) {
 
 function NotificationBootstrap() {
   const { user } = useAuth();
-  const userId = user?.id;
+  const userId = user?.id || user?._id;
 
   useEffect(() => {
     if (userId) {
@@ -66,9 +69,12 @@ function ThemedApp() {
 
   const [fontsLoaded, fontError] = useFonts({
     PlayfairDisplay_700Bold,
+    'FontAwesome6Free-Solid': require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/FontAwesome6_Solid.ttf'),
+    'FontAwesome6Free-Regular': require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/FontAwesome6_Regular.ttf'),
   });
 
   const fontsReady = fontsLoaded || !!fontError;
+  // Font Awesome (all icons) is loaded with the other fonts below.
 
   return (
     <>
@@ -79,26 +85,36 @@ function ThemedApp() {
       {!fontsReady ? (
         <StartupScreen message="Preparing the app…" />
       ) : (
-        <ToastProvider>
+        <>
           <NotificationBootstrap />
           <AppNavigator />
-        </ToastProvider>
+        </>
       )}
     </>
   );
 }
 
-export default function App() {
+function App() {
+  // Download any published fix quietly; it applies on the next launch.
+  useEffect(() => { fetchUpdateInBackground(); }, []);
   return (
     <SafeAreaProvider>
-      <ThemeProvider>
-        <AuthProvider>
-          <ThemedApp />
-        </AuthProvider>
-      </ThemeProvider>
+      <ErrorBoundary>
+        <LanguageProvider>
+          <ThemeProvider>
+            <ToastProvider>
+              <AuthProvider>
+                <ThemedApp />
+              </AuthProvider>
+            </ToastProvider>
+          </ThemeProvider>
+        </LanguageProvider>
+      </ErrorBoundary>
     </SafeAreaProvider>
   );
 }
+
+export default App;
 
 const styles = StyleSheet.create({
   startup: {

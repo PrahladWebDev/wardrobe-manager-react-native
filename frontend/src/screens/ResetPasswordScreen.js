@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import { useAuth } from '../context/AuthContext';
 import Input from '../components/Input';
 import OtpInput from '../components/OtpInput';
@@ -135,12 +135,12 @@ export default function ResetPasswordScreen({ route, navigation }) {
 
         {formError ? (
           <View style={styles.formError} accessibilityLiveRegion="polite">
-            <Ionicons name="alert-circle" size={18} color={theme.colors.danger} />
+            <Icon name="alert-circle" size={18} color={theme.colors.danger} />
             <Text style={[theme.typography.caption, { color: theme.colors.danger, marginLeft: 8, flex: 1 }]}>{formError}</Text>
           </View>
         ) : notice ? (
           <View style={styles.notice} accessibilityLiveRegion="polite">
-            <Ionicons name="checkmark-circle" size={18} color={theme.colors.accent} />
+            <Icon name="checkmark-circle" size={18} color={theme.colors.accent} />
             <Text style={[theme.typography.caption, { color: theme.colors.text, marginLeft: 8, flex: 1 }]}>{notice}</Text>
           </View>
         ) : null}
@@ -165,7 +165,7 @@ export default function ResetPasswordScreen({ route, navigation }) {
         </FadeInUp>
 
         <TouchableOpacity onPress={() => navigation.navigate('Login')} style={styles.backRow} accessibilityRole="link">
-          <Ionicons name="arrow-back" size={16} color={theme.colors.textMuted} />
+          <Icon name="arrow-back" size={16} color={theme.colors.textMuted} />
           <Text style={[styles.switchMuted, { marginLeft: 6 }]}>Back to log in</Text>
         </TouchableOpacity>
       </ScrollView>

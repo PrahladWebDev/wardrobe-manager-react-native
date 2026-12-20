@@ -1,11 +1,11 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet, ActivityIndicator, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import { useTheme } from '../context/ThemeContext';
 
 // variant: primary | outline | ghost | danger
 // size: md (default) | sm
-// icon: optional Ionicons name rendered before the title
+// icon: optional Icon name rendered before the title
 export default function Button({ title, onPress, variant = 'primary', size = 'md', icon, loading = false, disabled = false, style, textStyle, accessibilityLabel }) {
   const theme = useTheme();
   const styles = makeStyles(theme);
@@ -35,7 +35,7 @@ export default function Button({ title, onPress, variant = 'primary', size = 'md
         <ActivityIndicator color={fg} />
       ) : (
         <View style={styles.content}>
-          {icon ? <Ionicons name={icon} size={size === 'sm' ? 16 : 18} color={fg} style={{ marginRight: 8 }} /> : null}
+          {icon ? <Icon name={icon} size={size === 'sm' ? 16 : 18} color={fg} style={{ marginRight: 8 }} /> : null}
           <Text style={[theme.typography.button, size === 'sm' && { fontSize: 13 }, { color: fg }, textStyle]} numberOfLines={1}>
             {title}
           </Text>

@@ -1,6 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Alert, TouchableOpacity, useWindowDimensions } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import { Image } from 'expo-image';
 import { useFocusEffect } from '@react-navigation/native';
 import api from '../api/client';
@@ -187,7 +187,7 @@ export default function ItemDetailScreen({ route, navigation }) {
             )}
           </>
         ) : (
-          <Ionicons name="shirt-outline" size={50} color={theme.colors.textFaint} />
+          <Icon name="shirt-outline" size={50} color={theme.colors.textFaint} />
         )}
         <TouchableOpacity
           style={styles.favBtn}
@@ -196,7 +196,7 @@ export default function ItemDetailScreen({ route, navigation }) {
           accessibilityRole="button"
           accessibilityLabel={item.favorite ? 'Remove from favorites' : 'Add to favorites'}
         >
-          <Ionicons name={item.favorite ? 'heart' : 'heart-outline'} size={22} color={item.favorite ? theme.colors.danger : theme.colors.text} />
+          <Icon name={item.favorite ? 'heart' : 'heart-outline'} size={22} color={item.favorite ? theme.colors.danger : theme.colors.text} />
         </TouchableOpacity>
         <View style={styles.badges}>
           {item.inLaundry && <PillBadge label="In laundry" tone="info" />}
@@ -238,7 +238,7 @@ export default function ItemDetailScreen({ route, navigation }) {
 
       <Card style={{ marginTop: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
-          <Ionicons name="build-outline" size={18} color={theme.colors.accent} />
+          <Icon name="build-outline" size={18} color={theme.colors.accent} />
           <Text style={[theme.typography.h3, { marginLeft: 8 }]}>Repair tracker</Text>
         </View>
         <Text style={[theme.typography.caption, { marginBottom: 12 }]}>

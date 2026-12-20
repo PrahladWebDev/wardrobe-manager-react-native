@@ -15,7 +15,14 @@ Full-stack wardrobe management app — React Native (Expo Go) frontend + Node/Ex
 - **"Today" tab** — weather-aware outfit suggestion (live weather via OpenWeatherMap using device location, falls back to a mock if no API key is set, so it works out of the box)
 - **Packing list generator** — pick trip dates + occasion, get a weather-aware packing list pulled from your actual closet
 - **Stats tab** — real charts (react-native-svg, Expo Go-safe): wear-activity timeline (7/30/90-day toggle), most-worn bar chart, highest cost-per-wear bar chart, closet value, category breakdown — all backed by MongoDB aggregation pipelines
-- **In-app server settings** — set/test the backend URL from a Settings screen (Profile → Server Settings, or from the Login screen before signing in). No source-code edits required to point the app at your backend.
+- **Plan outfits ahead** on the Calendar, with an 8 am reminder that day; Today shows the planned outfit
+- **Declutter list** — pieces not worn in 60/90/180/365 days, mark each keep / donate / sell / gone
+- **Multi-select** on the Closet: laundry, clean, wore today, favorite or make an outfit from many pieces at once
+- **Share an outfit as a picture**, and **poll links** friends can tap (`https://<api>/p/<CODE>` → opens the app)
+- **Laundry reminder**, **CSV export** of the closet, **offline closet** (last list saved on the phone)
+- **Getting-started checklist** for new users, **Hindi** interface, Font Awesome icons, 5-tab layout (Calendar + Stats = Insights)
+- Login token in the encrypted keystore; expired sessions sign out cleanly; crash screen instead of a white page
+- Over-the-air updates (`npm run update:prod`), ESLint, GitHub Actions (App CI + manual EAS build/update)
 - Custom app icon, splash screen, adaptive icon (Android), and web favicon
 
 ## Project structure
@@ -61,6 +68,12 @@ The seed script is idempotent for the demo user: re-running it won't duplicate i
 | GET | /api/stats/wear-timeline?days= | Wear counts per day (feeds the Stats timeline chart) |
 | GET | /api/suggestion/today | Weather-aware outfit suggestion |
 | POST | /api/suggestion/packing | Weather-aware packing list for a trip |
+| POST | /api/items/bulk | `{ ids, action: laundry/clean/favorite/unfavorite/wear }` |
+| GET | /api/items/declutter?days= | Pieces not worn for N days |
+| PATCH | /api/items/:id/declutter | `{ status: keep/donate/sell/gone }` |
+| GET | /api/items/export.csv | Whole closet as CSV |
+| GET/PUT/DELETE | /api/plans, /api/plans/:date | Outfits planned for a day (YYYY-MM-DD) |
+| GET | /p/:code | Public web page for a shared poll (opens `foldd://poll/CODE`) |
 
 List endpoints (`/api/items`, `/api/outfits`) accept `page` and `limit` query params and return a `pagination` object (`page`, `limit`, `total`, `totalPages`, `hasMore`).
 

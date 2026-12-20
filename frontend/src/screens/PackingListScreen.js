@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import * as Location from 'expo-location';
 import api from '../api/client';
 import Screen from '../components/Screen';
@@ -136,7 +136,7 @@ export default function PackingListScreen() {
         accessibilityState={{ checked: remindMe }}
         accessibilityLabel="Remind me the evening before to pack"
       >
-        <Ionicons name={remindMe ? 'checkbox' : 'square-outline'} size={22} color={remindMe ? theme.colors.accent : theme.colors.textFaint} />
+        <Icon name={remindMe ? 'checkbox' : 'square-outline'} size={22} color={remindMe ? theme.colors.accent : theme.colors.textFaint} />
         <Text style={[theme.typography.bodyMuted, { marginLeft: 8 }]}>Remind me the evening before to pack</Text>
       </TouchableOpacity>
 

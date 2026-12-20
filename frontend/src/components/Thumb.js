@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import { useTheme } from '../context/ThemeContext';
 
 export const CATEGORY_ICONS = {
@@ -34,7 +34,7 @@ export default function Thumb({ uri, category, size = 56, radius, fill = false, 
           accessibilityIgnoresInvertColors
         />
       ) : (
-        <Ionicons name={CATEGORY_ICONS[category] || 'shirt-outline'} size={iconSize || Math.max(18, Math.round((fill ? 120 : size) * 0.4))} color={theme.colors.textFaint} />
+        <Icon name={CATEGORY_ICONS[category] || 'shirt-outline'} size={iconSize || Math.max(18, Math.round((fill ? 120 : size) * 0.4))} color={theme.colors.textFaint} />
       )}
       {children}
     </View>

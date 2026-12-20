@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Alert, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import { Image } from 'expo-image';
 import { useNavigation } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
@@ -10,6 +10,7 @@ import Card from '../components/Card';
 import Button from '../components/Button';
 import Input from '../components/Input';
 import { useTheme } from '../context/ThemeContext';
+import { useT } from '../i18n';
 import { useToast } from '../context/ToastContext';
 import { haptic } from '../utils/haptics';
 
@@ -17,18 +18,19 @@ function MenuRow({ icon, title, subtitle, onPress, theme, style }) {
   return (
     <Card style={[{ flexDirection: 'row', alignItems: 'center' }, style]} onPress={onPress} accessibilityLabel={title}>
       <View style={{ width: 38, height: 38, borderRadius: theme.radius.sm, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={icon} size={20} color={theme.colors.accent} />
+        <Icon name={icon} size={20} color={theme.colors.accent} />
       </View>
       <View style={{ flex: 1, marginLeft: 12 }}>
         <Text style={theme.typography.h3}>{title}</Text>
         {subtitle ? <Text style={theme.typography.caption}>{subtitle}</Text> : null}
       </View>
-      <Ionicons name="chevron-forward" size={18} color={theme.colors.textFaint} />
+      <Icon name="chevron-forward" size={18} color={theme.colors.textFaint} />
     </Card>
   );
 }
 
 export default function ProfileScreen() {
+  const t = useT();
   const theme = useTheme();
   const styles = makeStyles(theme);
   const toast = useToast();
@@ -95,7 +97,7 @@ export default function ProfileScreen() {
   const cityDirty = (homeCity || '').trim() !== (user?.homeCity || '');
 
   return (
-    <Screen title="Profile" scroll keyboard>
+    <Screen title={t('Profile')} scroll keyboard>
       <View style={styles.avatarRow}>
         <TouchableOpacity
           onPress={handlePickAvatar}
@@ -111,11 +113,11 @@ export default function ProfileScreen() {
             ) : user?.avatarUrl ? (
               <Image source={{ uri: user.avatarUrl }} style={styles.avatarImage} contentFit="cover" transition={200} cachePolicy="memory-disk" />
             ) : (
-              <Ionicons name="person" size={30} color={theme.colors.accent} />
+              <Icon name="person" size={30} color={theme.colors.accent} />
             )}
           </View>
           <View style={styles.avatarBadge}>
-            <Ionicons name="camera" size={13} color={theme.colors.onAccent} />
+            <Icon name="camera" size={13} color={theme.colors.onAccent} />
           </View>
         </TouchableOpacity>
         <View style={{ marginLeft: 14, flex: 1 }}>
@@ -124,8 +126,10 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      <MenuRow icon="color-palette-outline" title="Appearance & settings" subtitle="Theme, outfit rotation" onPress={() => navigation.navigate('Settings')} theme={theme} />
-      <MenuRow icon="briefcase-outline" title="Plan a trip packing list" subtitle="Weather-aware, from your closet" onPress={() => navigation.navigate('PackingList')} theme={theme} style={{ marginTop: 12 }} />
+      <MenuRow icon="settings-outline" title={t('Settings')} subtitle={t('Theme, language, reminders, export')} onPress={() => navigation.navigate('Settings')} theme={theme} />
+      <MenuRow icon="briefcase-outline" title={t('Plan a trip packing list')} subtitle={t('Weather-aware, from your closet')} onPress={() => navigation.navigate('PackingList')} theme={theme} style={{ marginTop: 12 }} />
+      <MenuRow icon="calendar-outline" title={t('Plan outfits ahead')} subtitle={t('Pick what to wear on any day')} onPress={() => navigation.navigate('InsightsTab', { screen: 'Calendar' })} theme={theme} style={{ marginTop: 12 }} />
+      <MenuRow icon="recycle-outline" title={t('Declutter')} subtitle={t('Pieces you have not worn in months')} onPress={() => navigation.navigate('WardrobeTab', { screen: 'Declutter', initial: false })} theme={theme} style={{ marginTop: 12 }} />
 
       <Card style={{ marginTop: 16 }}>
         <Text style={[theme.typography.h3, { marginBottom: 2 }]}>Home city</Text>
@@ -134,9 +138,9 @@ export default function ProfileScreen() {
         <Button title="Save" onPress={handleSaveCity} loading={saving} disabled={!cityDirty} />
       </Card>
 
-      <Button title="Log out" variant="outline" icon="log-out-outline" onPress={confirmLogout} style={{ marginTop: theme.spacing(6) }} />
+      <Button title={t('Log out')} variant="outline" icon="log-out-outline" onPress={confirmLogout} style={{ marginTop: theme.spacing(6) }} />
       <Button
-        title="Delete account"
+        title={t('Delete account')}
         variant="ghost"
         icon="trash-outline"
         onPress={() => navigation.navigate('DeleteAccount')}

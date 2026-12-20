@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Alert } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import { useNavigation } from '@react-navigation/native';
 import Screen from '../components/Screen';
 import Card from '../components/Card';
@@ -53,7 +53,7 @@ export default function DeleteAccountScreen() {
     <Screen title="Delete account" scroll keyboard safeTop={false}>
       <Card style={{ marginBottom: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-          <Ionicons name="warning-outline" size={20} color={theme.colors.danger || theme.colors.accent} style={{ marginRight: 10, marginTop: 2 }} />
+          <Icon name="warning-outline" size={20} color={theme.colors.danger || theme.colors.accent} style={{ marginRight: 10, marginTop: 2 }} />
           <Text style={[theme.typography.body, { flex: 1 }]}>
             Deleting your account is permanent. All of your closet items, outfits, wear history,
             packing lists, polls and wishlist will be erased and cannot be recovered.

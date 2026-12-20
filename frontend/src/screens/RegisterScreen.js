@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import { useAuth } from '../context/AuthContext';
 import Input from '../components/Input';
 import AnimatedPillButton from '../components/AnimatedPillButton';
@@ -83,7 +83,7 @@ export default function RegisterScreen({ navigation }) {
 
         {formError ? (
           <View style={styles.formError} accessibilityLiveRegion="polite">
-            <Ionicons name="alert-circle" size={18} color={theme.colors.danger} />
+            <Icon name="alert-circle" size={18} color={theme.colors.danger} />
             <Text style={[theme.typography.caption, { color: theme.colors.danger, marginLeft: 8, flex: 1 }]}>{formError}</Text>
           </View>
         ) : null}

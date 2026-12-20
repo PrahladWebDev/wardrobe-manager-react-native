@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import Input from '../components/Input';
@@ -61,7 +61,7 @@ export default function LoginScreen({ navigation }) {
         accessibilityLabel="Settings"
         style={[styles.gear, { top: insets.top + 12 }]}
       >
-        <Ionicons name="settings-outline" size={24} color={theme.colors.textMuted} />
+        <Icon name="settings-outline" size={24} color={theme.colors.textMuted} />
       </TouchableOpacity>
 
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
@@ -113,7 +113,7 @@ export default function LoginScreen({ navigation }) {
         {formError ? (
           <FadeInUp delay={0} distance={8}>
             <View style={styles.formError} accessibilityLiveRegion="polite">
-              <Ionicons name="alert-circle" size={18} color={theme.colors.danger} />
+              <Icon name="alert-circle" size={18} color={theme.colors.danger} />
               <Text style={[theme.typography.caption, { color: theme.colors.danger, marginLeft: 8, flex: 1 }]}>{formError}</Text>
             </View>
           </FadeInUp>

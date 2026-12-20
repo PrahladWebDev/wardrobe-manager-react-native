@@ -1,6 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, FlatList, StyleSheet, ActivityIndicator, RefreshControl } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import { useFocusEffect } from '@react-navigation/native';
 import api from '../api/client';
 import Screen from '../components/Screen';
@@ -149,8 +149,8 @@ export default function OutfitsScreen({ navigation }) {
                 </Text>
                 {item.inCooldown && <PillBadge label="Resting" tone="info" style={{ marginTop: 6 }} />}
               </View>
-              {item.favorite && <Ionicons name="heart" size={18} color={theme.colors.danger} />}
-              <Ionicons name="chevron-forward" size={18} color={theme.colors.textFaint} style={{ marginLeft: 6 }} />
+              {item.favorite && <Icon name="heart" size={18} color={theme.colors.danger} />}
+              <Icon name="chevron-forward" size={18} color={theme.colors.textFaint} style={{ marginLeft: 6 }} />
             </Card>
           );
         }}

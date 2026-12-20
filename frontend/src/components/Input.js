@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, TextInput, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import { useTheme } from '../context/ThemeContext';
 
 // Text input with label, inline error/helper text, optional leading icon and
@@ -29,7 +29,7 @@ export default function Input({
     <View style={[styles.container, containerStyle]}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
       <View style={[styles.field, multiline && styles.multiline, error && styles.fieldError, style]}>
-        {leftIcon ? <Ionicons name={leftIcon} size={18} color={theme.colors.textMuted} style={{ marginRight: 8 }} /> : null}
+        {leftIcon ? <Icon name={leftIcon} size={18} color={theme.colors.textMuted} style={{ marginRight: 8 }} /> : null}
         <TextInput
           placeholderTextColor={theme.colors.textFaint}
           secureTextEntry={secure}
@@ -45,7 +45,7 @@ export default function Input({
             accessibilityRole="button"
             accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
           >
-            <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={20} color={theme.colors.textMuted} />
+            <Icon name={hidden ? 'eye-outline' : 'eye-off-outline'} size={20} color={theme.colors.textMuted} />
           </TouchableOpacity>
         ) : rightSlot}
       </View>

@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { View, Text, Pressable, Animated, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import Thumb from './Thumb';
 import { useTheme } from '../context/ThemeContext';
 import { haptic } from '../utils/haptics';
@@ -34,22 +34,22 @@ export default function ItemCard({ item, onPress, onLongPress, selected, onToggl
         <Thumb uri={item.imageUrl} category={item.category} fill aspectRatio={3 / 4} radius={theme.radius.sm} style={styles.imageWrap}>
           {item.inLaundry && (
             <View style={[styles.badge, styles.laundryBadge]}>
-              <Ionicons name="water" size={12} color={theme.colors.onAccent} />
+              <Icon name="water" size={12} color={theme.colors.onAccent} />
             </View>
           )}
           {item.favorite && (
             <View style={[styles.badge, styles.favBadge]}>
-              <Ionicons name="heart" size={12} color="#FFFFFF" />
+              <Icon name="heart" size={12} color="#FFFFFF" />
             </View>
           )}
           {needsRepair && (
             <View style={[styles.badge, styles.repairBadge]}>
-              <Ionicons name="build" size={12} color="#FFFFFF" />
+              <Icon name="build" size={12} color="#FFFFFF" />
             </View>
           )}
           {selected && (
             <View style={styles.check}>
-              <Ionicons name="checkmark" size={14} color={theme.colors.onAccent} />
+              <Icon name="checkmark" size={14} color={theme.colors.onAccent} />
             </View>
           )}
         </Thumb>

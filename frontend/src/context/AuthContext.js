@@ -1,25 +1,54 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import api from '../api/client';
+import api, { setUnauthorizedHandler } from '../api/client';
+import { getToken, setToken as saveToken, clearToken } from '../utils/secureToken';
+import { useToast } from './ToastContext';
 
 const AuthContext = createContext(null);
+const USER_KEY = 'foldd_user';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const toast = useToast();
+
+  // Keep a copy of the profile on the phone for offline starts.
+  useEffect(() => {
+    if (user) AsyncStorage.setItem(USER_KEY, JSON.stringify(user)).catch(() => {});
+    else AsyncStorage.removeItem(USER_KEY).catch(() => {});
+  }, [user]);
+
+  // Saved login stopped working → sign out once and say why.
+  useEffect(() => {
+    setUnauthorizedHandler(async () => {
+      if (!(await getToken())) return;
+      await clearToken();
+      setToken(null);
+      setUser(null);
+      toast?.('Your session has expired. Please log in again.', 'error');
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [toast]);
+
   useEffect(() => {
     (async () => {
       try {
-        const storedToken = await AsyncStorage.getItem('token');
+        const storedToken = await getToken();
         if (storedToken) {
           setToken(storedToken);
           const { data } = await api.get('/auth/me');
           setUser(data.user);
         }
       } catch (err) {
-        await AsyncStorage.removeItem('token');
+        // Only a real rejection signs out. With no internet, open with the
+        // profile saved last time, so the cached closet is still usable.
+        if (err.status === 401 || err.status === 404) await clearToken();
+        else {
+          const saved = await AsyncStorage.getItem(USER_KEY).catch(() => null);
+          if (saved) { try { setUser(JSON.parse(saved)); } catch { /* ignore */ } }
+        }
       } finally {
         setLoading(false);
       }
@@ -28,7 +57,7 @@ export function AuthProvider({ children }) {
 
   // Stores the JWT and flips the app over to the signed-in navigator.
   const applySession = useCallback(async (data) => {
-    await AsyncStorage.setItem('token', data.token);
+    await saveToken(data.token);
     setToken(data.token);
     setUser(data.user);
     return data.user;
@@ -70,7 +99,7 @@ export function AuthProvider({ children }) {
   }, [applySession]);
 
   const logout = useCallback(async () => {
-    await AsyncStorage.removeItem('token');
+    await clearToken();
     setToken(null);
     setUser(null);
   }, []);
@@ -86,7 +115,7 @@ export function AuthProvider({ children }) {
 
   const deleteAccount = useCallback(async (password) => {
     await api.delete('/auth/me', { data: { password } });
-    await AsyncStorage.removeItem('token');
+    await clearToken();
     setToken(null);
     setUser(null);
   }, []);

@@ -3,6 +3,8 @@ const User = require('../models/User');
 const EmailToken = require('../models/EmailToken');
 const { sendVerificationCode, sendResetCode } = require('../utils/mailer');
 const cloudinary = require('../config/cloudinary');
+const PlannedOutfit = require('../models/PlannedOutfit');
+const { destroyImages } = require('../utils/cloudinaryCleanup');
 const ClothingItem = require('../models/ClothingItem');
 const Outfit = require('../models/Outfit');
 const PackingList = require('../models/PackingList');
@@ -267,7 +269,11 @@ exports.deleteMe = async (req, res) => {
     }
 
     const userId = user._id;
+    // Collect every closet photo first, so they can be removed from Cloudinary.
+    const owned = await ClothingItem.find({ user: userId }).select('images imageUrl').lean();
+    const photoUrls = owned.flatMap((it) => [...(it.images || []), it.imageUrl]).filter(Boolean);
     await Promise.all([
+      PlannedOutfit.deleteMany({ user: userId }),
       ClothingItem.deleteMany({ user: userId }),
       Outfit.deleteMany({ user: userId }),
       PackingList.deleteMany({ user: userId }),
@@ -286,6 +292,7 @@ exports.deleteMe = async (req, res) => {
       }
     }
 
+    await destroyImages(photoUrls).catch(() => {});
     await user.deleteOne();
     res.json({ message: 'Account deleted' });
   } catch (err) {

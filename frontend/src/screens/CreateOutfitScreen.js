@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, FlatList, StyleSheet, Text, TextInput } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import api from '../api/client';
 import Screen from '../components/Screen';
 import Input from '../components/Input';
@@ -125,7 +125,7 @@ export default function CreateOutfitScreen({ navigation, route }) {
             </Field>
             <Field label={`Pieces · ${selected.length} selected`} row={false}>
               <View style={styles.searchBox}>
-                <Ionicons name="search-outline" size={18} color={theme.colors.textFaint} />
+                <Icon name="search-outline" size={18} color={theme.colors.textFaint} />
                 <TextInput
                   style={styles.searchInput}
                   placeholder="Filter by name, category or color"

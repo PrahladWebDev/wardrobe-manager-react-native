@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Alert, Share } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import api from '../api/client';
+import { sharePoll } from '../utils/pollLink';
 import Screen from '../components/Screen';
 import Card from '../components/Card';
 import Button from '../components/Button';
@@ -49,7 +50,7 @@ export default function PollResultsScreen({ route }) {
     ]);
   };
 
-  const share = () => Share.share({ message: `Vote on my outfit! Open FoldD → Outfits → Polls → Enter code: ${poll.code}` });
+  const share = () => sharePoll(poll).catch(() => {});
 
   if (status === 'loading') return <Screen safeTop={false} tabInset={false} scroll><DetailSkeleton /></Screen>;
   if (status === 'error' || !poll) return <Screen safeTop={false} tabInset={false}><ErrorState message={error} onRetry={reload} /></Screen>;
@@ -78,7 +79,7 @@ export default function PollResultsScreen({ route }) {
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <Text style={[theme.typography.h3, { flex: 1 }]} numberOfLines={1}>{opt.label}</Text>
-                  {isWinning && <Ionicons name="trophy" size={18} color={theme.colors.accent} />}
+                  {isWinning && <Icon name="trophy" size={18} color={theme.colors.accent} />}
                 </View>
                 <View style={styles.barTrack} accessibilityLabel={`${pct} percent`}>
                   <View style={[styles.barFill, { width: `${pct}%` }]} />
@@ -90,7 +91,7 @@ export default function PollResultsScreen({ route }) {
         );
       })}
 
-      <Button title="Share poll code" icon="share-social-outline" variant="outline" style={{ marginTop: theme.spacing(4) }} onPress={share} />
+      <Button title="Share poll link" icon="share-social-outline" variant="outline" style={{ marginTop: theme.spacing(4) }} onPress={share} />
       {poll.isOpen && (
         <Button title="Close poll" icon="lock-closed-outline" variant="danger" style={{ marginTop: 10 }} onPress={closePoll} loading={closing} />
       )}

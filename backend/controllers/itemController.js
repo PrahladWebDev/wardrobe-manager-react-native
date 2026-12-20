@@ -4,6 +4,11 @@ const WearLog = require('../models/WearLog');
 const { removeBackgroundFromBuffer } = require('../utils/removeBackground');
 const { lookupBarcode } = require('../utils/barcodeLookup');
 const { scanReceipt } = require('../utils/ocr');
+const Outfit = require('../models/Outfit');
+const { destroyImages, itemImageUrls } = require('../utils/cloudinaryCleanup');
+
+const escapeRegex = (s) => String(s).slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const DECLUTTER = ['', 'keep', 'donate', 'sell', 'gone'];
 
 // Streams buffer up to Cloudinary and resolves with the resulting secure_url.
 function uploadBufferToCloudinary(buffer, options = {}) {
@@ -48,7 +53,8 @@ exports.getItems = async (req, res) => {
     if (inLaundry !== undefined) filter.inLaundry = inLaundry === 'true';
     if (favorite !== undefined) filter.favorite = favorite === 'true';
     if (repairStatus) filter['repair.status'] = repairStatus;
-    if (search) filter.name = { $regex: search, $options: 'i' };
+    // Escaped, so typing ( or * can't break the search or slow the server down.
+    if (search) filter.name = { $regex: escapeRegex(search), $options: 'i' };
 
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
@@ -154,6 +160,8 @@ exports.updateItem = async (req, res) => {
       }
       if (Array.isArray(toRemove) && toRemove.length) {
         images = images.filter((url) => !toRemove.includes(url));
+        // Free the space on Cloudinary too.
+        destroyImages(toRemove).catch(() => {});
       }
     }
 
@@ -175,7 +183,13 @@ exports.deleteItem = async (req, res) => {
   try {
     const item = await ClothingItem.findOneAndDelete({ _id: req.params.id, user: req.user._id });
     if (!item) return res.status(404).json({ message: 'Item not found' });
-    await WearLog.deleteMany({ item: item._id });
+    await Promise.all([
+      WearLog.deleteMany({ item: item._id }),
+      // Outfits that used this piece simply lose it.
+      Outfit.updateMany({ user: req.user._id, items: item._id }, { $pull: { items: item._id } }),
+    ]);
+    // Photos are removed from Cloudinary as well (best effort).
+    destroyImages(itemImageUrls(item)).catch(() => {});
     res.json({ message: 'Item deleted' });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -280,6 +294,101 @@ exports.scanReceiptImage = async (req, res) => {
     if (!req.file) return res.status(400).json({ message: 'image file is required' });
     const result = await scanReceipt(req.file.buffer, req.file.originalname);
     res.json(result);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+
+// POST /api/items/bulk  { ids: [...], action: 'laundry' | 'clean' | 'favorite' | 'unfavorite' | 'wear' }
+// Changes many items in one go (multi-select on the Closet screen).
+exports.bulkUpdate = async (req, res) => {
+  try {
+    const ids = Array.isArray(req.body.ids) ? req.body.ids.slice(0, 200) : [];
+    const { action } = req.body;
+    if (!ids.length) return res.status(400).json({ message: 'Pick at least one item' });
+    const filter = { _id: { $in: ids }, user: req.user._id };
+    let update;
+    if (action === 'laundry') update = { inLaundry: true };
+    else if (action === 'clean') update = { inLaundry: false };
+    else if (action === 'favorite') update = { favorite: true };
+    else if (action === 'unfavorite') update = { favorite: false };
+    else if (action === 'wear') {
+      const items = await ClothingItem.find(filter).select('_id');
+      const now = new Date();
+      await ClothingItem.updateMany(filter, { $inc: { wearCount: 1 }, lastWornAt: now });
+      await WearLog.insertMany(items.map((it) => ({ user: req.user._id, item: it._id, wornAt: now })));
+      const fresh = await ClothingItem.find(filter);
+      return res.json({ items: fresh, message: `Logged a wear for ${fresh.length} items` });
+    } else return res.status(400).json({ message: 'Unknown action' });
+    await ClothingItem.updateMany(filter, update);
+    const items = await ClothingItem.find(filter);
+    res.json({ items, message: `Updated ${items.length} items` });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// GET /api/items/declutter?days=90
+// Pieces not worn for a long time (or never worn and added long ago), oldest
+// first, with what the owner decided for each: keep / donate / sell / gone.
+exports.getDeclutter = async (req, res) => {
+  try {
+    const days = Math.min(730, Math.max(30, Number(req.query.days) || 90));
+    const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+    const items = await ClothingItem.find({
+      user: req.user._id,
+      $or: [
+        { lastWornAt: { $lt: cutoff } },
+        { lastWornAt: null, createdAt: { $lt: cutoff } },
+      ],
+    }).sort({ lastWornAt: 1, createdAt: 1 }).limit(200);
+    const value = items.filter((i) => i.declutter !== 'keep').reduce((n, i) => n + (i.price || 0), 0);
+    res.json({ days, items, idleValue: value });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// PATCH /api/items/:id/declutter  { status: 'keep' | 'donate' | 'sell' | 'gone' | '' }
+exports.setDeclutter = async (req, res) => {
+  try {
+    const status = String(req.body.status || '');
+    if (!DECLUTTER.includes(status)) return res.status(400).json({ message: 'Unknown status' });
+    const item = await ClothingItem.findOneAndUpdate(
+      { _id: req.params.id, user: req.user._id },
+      { declutter: status, declutterAt: status ? new Date() : null },
+      { new: true }
+    );
+    if (!item) return res.status(404).json({ message: 'Item not found' });
+    res.json({ item });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// GET /api/items/export.csv — the whole closet as a spreadsheet file.
+exports.exportCsv = async (req, res) => {
+  try {
+    const items = await ClothingItem.find({ user: req.user._id }).sort({ category: 1, name: 1 }).lean({ virtuals: false });
+    const cell = (v) => {
+      const s = v === null || v === undefined ? '' : String(v);
+      // Quote everything; also stop spreadsheet formula injection.
+      const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
+    const head = ['Name', 'Category', 'Color', 'Brand', 'Season', 'Dress codes', 'Price', 'Times worn', 'Cost per wear', 'Last worn', 'In laundry', 'Favorite', 'Declutter', 'Added', 'Photo'];
+    const rows = items.map((i) => [
+      i.name, i.category, i.color, i.brand, i.season, (i.occasions || []).join(' / '), i.price || 0, i.wearCount || 0,
+      i.price ? Math.round((i.price / Math.max(1, i.wearCount || 0)) * 100) / 100 : 0,
+      i.lastWornAt ? new Date(i.lastWornAt).toISOString().slice(0, 10) : '',
+      i.inLaundry ? 'yes' : 'no', i.favorite ? 'yes' : 'no', i.declutter || '',
+      new Date(i.createdAt).toISOString().slice(0, 10), i.imageUrl || '',
+    ]);
+    const csv = '\uFEFF' + [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="foldd-closet.csv"');
+    res.send(csv);
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

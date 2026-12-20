@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Alert } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { View, Text, StyleSheet, Alert, Share } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
+import * as Sharing from 'expo-sharing';
 import api from '../api/client';
 import Screen from '../components/Screen';
 import Button from '../components/Button';
@@ -19,6 +21,25 @@ export default function OutfitDetailScreen({ route, navigation }) {
   const toast = useToast();
   const { id } = route.params;
   const [busy, setBusy] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const card = useRef(null);
+
+  // Turns the outfit collage (with its name and a small FoldD mark) into a
+  // picture and opens the share sheet — Instagram, WhatsApp status, etc.
+  const sharePicture = async () => {
+    setSharing(true);
+    try {
+      const uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile' });
+      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: outfit.name, UTI: 'public.png' });
+      else await Share.share({ url: uri, message: outfit.name });
+      haptic.success();
+    } catch (err) {
+      haptic.error();
+      toast('Could not make the picture. Try again.', 'error');
+    } finally {
+      setSharing(false);
+    }
+  };
 
   const { data: outfit, status, error, reload, refresh } = useFocusedFetch(async () => {
     const { data } = await api.get(`/outfits/${id}`);
@@ -79,12 +100,19 @@ export default function OutfitDetailScreen({ route, navigation }) {
       </View>
 
       {pieces.length ? (
-        <OutfitCollage pieces={pieces} onPressPiece={openPiece} tileAspect={0.9} style={{ marginTop: 18 }} />
+        <View ref={card} collapsable={false} style={[styles.shareCard, { backgroundColor: theme.colors.bg }]}>
+          <OutfitCollage pieces={pieces} onPressPiece={openPiece} tileAspect={0.9} />
+          <View style={styles.shareFoot}>
+            <Text style={[theme.typography.h3, { flex: 1 }]} numberOfLines={1}>{outfit.name}</Text>
+            <Text style={[theme.typography.label, { color: theme.colors.accent }]}>FoldD</Text>
+          </View>
+        </View>
       ) : (
         <Text style={[theme.typography.bodyMuted, { marginTop: 18 }]}>This outfit has no pieces left. Edit it to add some.</Text>
       )}
 
       <Button title="Log today's wear (all pieces)" icon="checkmark-done-outline" onPress={logWear} loading={busy} disabled={!pieces.length} style={{ marginTop: theme.spacing(4) }} />
+      <Button title="Share as picture" icon="share-social-outline" variant="outline" onPress={sharePicture} loading={sharing} disabled={!pieces.length} style={{ marginTop: 10 }} />
       <Button title="Edit outfit" icon="create-outline" variant="outline" onPress={() => navigation.navigate('CreateOutfit', { outfit })} style={{ marginTop: 10 }} />
       <Button title="Delete outfit" icon="trash-outline" variant="danger" onPress={handleDelete} style={{ marginTop: theme.spacing(6) }} />
     </Screen>
@@ -93,4 +121,6 @@ export default function OutfitDetailScreen({ route, navigation }) {
 
 const makeStyles = () => StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  shareCard: { marginTop: 18, padding: 8, borderRadius: 18 },
+  shareFoot: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingTop: 10, paddingBottom: 4 },
 });

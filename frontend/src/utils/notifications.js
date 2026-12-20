@@ -120,3 +120,61 @@ export async function scheduleTripReminder(startDateISO, occasion = 'trip') {
   });
   return true;
 }
+// ─── Planned outfits ─────────────────────────────────────
+// A reminder at 8am on the day an outfit is planned for. Replaces any earlier
+// reminder for the same day. Returns false when that morning has passed.
+const planId = (dateISO) => `planned-outfit-${dateISO}`;
+
+export async function schedulePlanReminder(dateISO, outfitName, hour = 8) {
+  const N = getNotifications();
+  if (!N) return false;
+  const granted = await requestNotificationPermission();
+  if (!granted) return false;
+  const when = new Date(`${dateISO}T00:00:00`);
+  when.setHours(hour, 0, 0, 0);
+  await N.cancelScheduledNotificationAsync(planId(dateISO)).catch(() => {});
+  if (when.getTime() <= Date.now()) return false;
+  await N.scheduleNotificationAsync({
+    identifier: planId(dateISO),
+    content: {
+      title: 'Your outfit for today 👗',
+      body: outfitName ? `You planned "${outfitName}". Have a great day!` : 'You planned an outfit for today. Open FoldD to see it.',
+    },
+    trigger: { type: SchedulableTriggerInputTypes.DATE, date: when },
+  });
+  return true;
+}
+
+export async function cancelPlanReminder(dateISO) {
+  const N = getNotifications();
+  if (!N) return;
+  await N.cancelScheduledNotificationAsync(planId(dateISO)).catch(() => {});
+}
+
+// ─── Laundry ─────────────────────────────────────────────
+// When a lot is waiting in the laundry, remind the person at 10am the next
+// day. Called whenever the closet loads; it re-plans itself each time, and
+// cancels itself once the pile is small again.
+const LAUNDRY_ID = 'laundry-pile-reminder';
+export const LAUNDRY_THRESHOLD = 5;
+
+export async function updateLaundryReminder(count, enabled = true) {
+  const N = getNotifications();
+  if (!N) return false;
+  await N.cancelScheduledNotificationAsync(LAUNDRY_ID).catch(() => {});
+  if (!enabled || count < LAUNDRY_THRESHOLD) return false;
+  const { status } = await N.getPermissionsAsync();
+  if (status !== 'granted') return false;          // don't prompt from a background check
+  const when = new Date();
+  when.setDate(when.getDate() + 1);
+  when.setHours(10, 0, 0, 0);
+  await N.scheduleNotificationAsync({
+    identifier: LAUNDRY_ID,
+    content: {
+      title: 'Laundry day? 🧺',
+      body: `${count} pieces are waiting in the laundry. Mark them clean when they're done.`,
+    },
+    trigger: { type: SchedulableTriggerInputTypes.DATE, date: when },
+  });
+  return true;
+}

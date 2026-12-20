@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, Platform, StyleSheet } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import { useTheme } from '../context/ThemeContext';
 import { localDateStr, parseLocalDate } from '../utils/dates';
 
@@ -37,9 +37,9 @@ export default function DateField({ label, value, onChange, minimumDate, maximum
     <View style={[{ marginBottom: 14 }, style]}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
       <TouchableOpacity onPress={pick} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={`${label}: ${pretty}`} style={[styles.field, error && { borderColor: theme.colors.danger }]}>
-        <Ionicons name="calendar-outline" size={18} color={theme.colors.textMuted} />
+        <Icon name="calendar-outline" size={18} color={theme.colors.textMuted} />
         <Text style={[theme.typography.body, { marginLeft: 10, flex: 1 }]}>{pretty}</Text>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textFaint} />
+        <Icon name={open ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textFaint} />
       </TouchableOpacity>
       {error ? <Text style={[theme.typography.caption, { color: theme.colors.danger, marginTop: 4 }]}>{error}</Text> : null}
       {Platform.OS === 'ios' && open && (

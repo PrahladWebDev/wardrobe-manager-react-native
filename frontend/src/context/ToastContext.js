@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
 import { Animated, Text, View, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from './ThemeContext';
 
@@ -54,7 +54,7 @@ export function ToastProvider({ children }) {
             },
           ]}
         >
-          <Ionicons name={ICONS[toast.type]} size={20} color={fg} />
+          <Icon name={ICONS[toast.type]} size={20} color={fg} />
           <Text style={[theme.typography.body, { color: fg, marginLeft: 10, fontWeight: '600', flex: 1 }]} numberOfLines={2}>
             {toast.message}
           </Text>

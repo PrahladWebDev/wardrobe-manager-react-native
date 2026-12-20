@@ -26,6 +26,9 @@ const clothingItemSchema = new mongoose.Schema(
     inLaundry: { type: Boolean, default: false },
     favorite: { type: Boolean, default: false },
     notes: { type: String, default: '' },
+    // Declutter list: what the owner decided for a piece they rarely wear.
+    declutter: { type: String, enum: ['', 'keep', 'donate', 'sell', 'gone'], default: '' },
+    declutterAt: { type: Date, default: null },
     // Repair Tracker: tracks a damaged item through to being fixed again.
     repair: {
       status: { type: String, enum: REPAIR_STATUSES, default: 'none' },

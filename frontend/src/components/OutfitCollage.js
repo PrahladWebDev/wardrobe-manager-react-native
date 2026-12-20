@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import Thumb, { CATEGORY_ICONS } from './Thumb';
 import { useTheme } from '../context/ThemeContext';
 
@@ -29,7 +29,7 @@ export default function OutfitCollage({ pieces = [], onPressPiece, tileAspect = 
               </Thumb>
             ) : (
               <View style={[styles.empty, { aspectRatio: tileAspect }]}>
-                <Ionicons name={CATEGORY_ICONS[p.category] || 'add-circle-outline'} size={26} color={theme.colors.textFaint} />
+                <Icon name={CATEGORY_ICONS[p.category] || 'add-circle-outline'} size={26} color={theme.colors.textFaint} />
                 <Text style={[theme.typography.caption, { marginTop: 6, textAlign: 'center' }]}>No {p.label.toLowerCase()} yet</Text>
               </View>
             )}

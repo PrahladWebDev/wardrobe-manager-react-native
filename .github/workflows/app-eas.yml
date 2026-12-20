@@ -1,0 +1,42 @@
+# Builds the Play Store bundle (.aab) on EAS, or publishes an over-the-air
+# update. Run it from the Actions tab ("Run workflow").
+# Needs one repository secret: EXPO_TOKEN (expo.dev → Account → Access tokens).
+name: App EAS build / update
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'What to do'
+        type: choice
+        options: [build-android, update-production]
+        default: build-android
+      message:
+        description: 'Update message (for update-production)'
+        required: false
+        default: 'Bug fixes'
+
+jobs:
+  eas:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - name: Build Android (production .aab)
+        if: ${{ inputs.action == 'build-android' }}
+        run: eas build --platform android --profile production --non-interactive --no-wait
+      - name: Publish OTA update
+        if: ${{ inputs.action == 'update-production' }}
+        run: eas update --channel production --message "${{ inputs.message }}" --non-interactive

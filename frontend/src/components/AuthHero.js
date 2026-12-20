@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, Animated, StyleSheet, Easing } from 'react-native';
 import Svg, { Path, Circle } from 'react-native-svg';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import { useTheme } from '../context/ThemeContext';
 import FadeInUp from './FadeInUp';
 
@@ -65,7 +65,7 @@ export default function AuthHero({ title, subtitle }) {
         <View style={styles.markRow}>
           <Animated.View style={[styles.markGlow, { opacity: glowOpacity, transform: [{ scale: markScale }] }]} />
           <Animated.View style={[styles.mark, { transform: [{ scale: markScale }] }]}>
-            <Ionicons name="shirt" size={18} color={theme.colors.onAccent} />
+            <Icon name="shirt" size={18} color={theme.colors.onAccent} />
           </Animated.View>
           <Text style={styles.wordmark}>
             Fold<Text style={{ color: theme.colors.accent }}>D</Text>

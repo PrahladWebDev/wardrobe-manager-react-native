@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ActionSheet from './ActionSheet';
@@ -44,7 +44,7 @@ export default function Fab({ visible = true }) {
         accessibilityLabel="Quick add"
         style={[styles.fab, { bottom: theme.layout.tabBarHeight + 22 + insets.bottom }]}
       >
-        <Ionicons name="add" size={28} color={theme.colors.onAccent} />
+        <Icon name="add" size={28} color={theme.colors.onAccent} />
       </TouchableOpacity>
 
       <ActionSheet

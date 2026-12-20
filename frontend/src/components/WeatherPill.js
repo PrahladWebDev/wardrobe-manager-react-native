@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import { useTheme } from '../context/ThemeContext';
 import PillBadge from './PillBadge';
 
@@ -28,7 +28,7 @@ export default function WeatherPill({ weather, targetSeason, onDark = false, sty
   return (
     <View style={[styles.row, style]}>
       <View style={[styles.iconWrap, { backgroundColor: onDark ? 'rgba(255,255,255,0.18)' : theme.colors.accentSoft, borderColor: onDark ? 'transparent' : theme.colors.text }]}>
-        <Ionicons name={weatherIcon(weather.condition)} size={22} color={onDark ? fg : theme.colors.accent} />
+        <Icon name={weatherIcon(weather.condition)} size={22} color={onDark ? fg : theme.colors.accent} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[theme.typography.h3, { color: fg }]}>
